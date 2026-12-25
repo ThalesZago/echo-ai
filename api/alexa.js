@@ -56,10 +56,12 @@ export default async function handler(req, res) {
     }
     const body = JSON.parse(raw);
     if (body.session?.application?.applicationId !== process.env.ALEXA_SKILL_ID) {
+      console.error('alexa: applicationId diferente de ALEXA_SKILL_ID');
       return res.status(403).end();
     }
     res.status(200).json(await handleAlexa(body, deps));
-  } catch {
+  } catch (e) {
+    console.error('alexa handler:', e);
     res.status(400).end();
   }
 }
