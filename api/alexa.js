@@ -34,8 +34,11 @@ async function askNvidia(messages) {
     }),
   });
   if (!r.ok) throw new Error(`nvidia ${r.status} ${(await r.text()).slice(0, 300)}`);
-  const text = (await r.json()).choices[0].message.content ?? '';
-  return text.replace(/<think>[\s\S]*?<\/think>/g, '').trim(); // não ler o raciocínio em voz alta
+  const choice = (await r.json()).choices[0];
+  // não ler o raciocínio em voz alta
+  const text = (choice.message.content ?? '').replace(/<think>[\s\S]*?<\/think>/g, '').trim();
+  if (!text) throw new Error(`resposta vazia: ${JSON.stringify(choice).slice(0, 600)}`);
+  return text;
 }
 
 const deps = {
