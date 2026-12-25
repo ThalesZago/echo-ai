@@ -28,7 +28,7 @@ async function askNvidia(messages) {
     method: 'POST',
     headers: { 'content-type': 'application/json', authorization: `Bearer ${process.env.NVIDIA_API_KEY}` },
     body: JSON.stringify({
-      model: 'nvidia/nemotron-3-ultra-550b-a55b',
+      model: process.env.NVIDIA_MODEL ?? 'nvidia/nemotron-3.5-lightning-30b-a3b',
       max_tokens: 300,
       messages: [{ role: 'system', content: SYSTEM }, ...messages],
     }),
