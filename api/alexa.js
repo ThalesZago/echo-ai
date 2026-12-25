@@ -12,11 +12,17 @@ const SYSTEM =
   'Você conversa por voz através de um Echo. Responda em português do Brasil, em no máximo três frases curtas, ' +
   'sem markdown, listas, código nem símbolos: tudo será lido em voz alta.';
 
+// O resumo dos projetos é gravado por scripts/sync-status.mjs.
+async function system() {
+  const status = await redis.get('projects:status');
+  return status ? `${SYSTEM}\n\nEstado atual dos projetos do usuário (use só se ele perguntar sobre projetos):\n${status}` : SYSTEM;
+}
+
 async function askClaude(messages) {
   const r = await new Anthropic().messages.create({
     model: 'claude-haiku-5-5',
     max_tokens: 300,
-    system: SYSTEM,
+    system: await system(),
     messages,
   });
   return r.content.map((b) => b.text ?? '').join('').trim();
@@ -31,7 +37,7 @@ async function askNvidia(messages) {
       model: process.env.NVIDIA_MODEL ?? 'nvidia/nemotron-3.5-lightning-30b-a3b',
       max_tokens: 300,
       chat_template_kwargs: { enable_thinking: false }, // raciocínio consumia todos os tokens e deixava content nulo
-      messages: [{ role: 'system', content: SYSTEM }, ...messages],
+      messages: [{ role: 'system', content: await system() }, ...messages],
     }),
   });
   if (!r.ok) throw new Error(`nvidia ${r.status} ${(await r.text()).slice(0, 300)}`);

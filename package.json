@@ -2,7 +2,10 @@
   "name": "echo-ai",
   "private": true,
   "type": "module",
-  "scripts": { "test": "node --test" },
+  "scripts": {
+    "test": "node --test",
+    "sync": "node --env-file=.env.local scripts/sync-status.mjs"
+  },
   "dependencies": {
     "@anthropic-ai/sdk": "latest",
     "@upstash/redis": "latest",
