@@ -30,6 +30,7 @@ async function askNvidia(messages) {
     body: JSON.stringify({
       model: process.env.NVIDIA_MODEL ?? 'nvidia/nemotron-3.5-lightning-30b-a3b',
       max_tokens: 300,
+      chat_template_kwargs: { enable_thinking: false }, // raciocínio consumia todos os tokens e deixava content nulo
       messages: [{ role: 'system', content: SYSTEM }, ...messages],
     }),
   });
