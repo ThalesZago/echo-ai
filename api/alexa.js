@@ -1,0 +1,65 @@
+import Anthropic from '@anthropic-ai/sdk';
+import { Redis } from '@upstash/redis';
+import verifier from 'alexa-verifier';
+import { handleAlexa } from '../src/skill.js';
+
+// A assinatura da Alexa é calculada sobre os bytes exatos do corpo.
+export const config = { api: { bodyParser: false } };
+
+const redis = Redis.fromEnv();
+
+const SYSTEM =
+  'Você conversa por voz através de um Echo. Responda em português do Brasil, em no máximo três frases curtas, ' +
+  'sem markdown, listas, código nem símbolos: tudo será lido em voz alta.';
+
+async function askClaude(messages) {
+  const r = await new Anthropic().messages.create({
+    model: 'claude-haiku-5-5',
+    max_tokens: 300,
+    system: SYSTEM,
+    messages,
+  });
+  return r.content.map((b) => b.text ?? '').join('').trim();
+}
+
+// API compatível com a da OpenAI: um POST basta, sem SDK.
+async function askNvidia(messages) {
+  const r = await fetch('https://integrate.api.nvidia.com/v1/chat/completions', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', authorization: `Bearer ${process.env.NVIDIA_API_KEY}` },
+    body: JSON.stringify({
+      model: 'nvidia/nemotron-3-ultra-550b-a55b',
+      max_tokens: 300,
+      messages: [{ role: 'system', content: SYSTEM }, ...messages],
+    }),
+  });
+  if (!r.ok) throw new Error(`nvidia ${r.status}`);
+  const text = (await r.json()).choices[0].message.content ?? '';
+  return text.replace(/<think>[\s\S]*?<\/think>/g, '').trim(); // não ler o raciocínio em voz alta
+}
+
+const deps = {
+  load: async (sid) => (await redis.get(`s:${sid}`)) ?? [],
+  save: (sid, history) => redis.set(`s:${sid}`, history, { ex: 3600 }),
+  ask: process.env.PROVIDER === 'claude' ? askClaude : askNvidia, // padrão: nvidia, por enquanto
+};
+
+export default async function handler(req, res) {
+  let raw = '';
+  for await (const chunk of req) raw += chunk;
+  try {
+    // shortcut: sem verificação fora da Vercel (teste local); em produção é sempre verificada.
+    if (process.env.VERCEL) {
+      await new Promise((ok, no) =>
+        verifier(req.headers.signaturecertchainurl, req.headers.signature, raw, (e) => (e ? no(e) : ok())),
+      );
+    }
+    const body = JSON.parse(raw);
+    if (body.session?.application?.applicationId !== process.env.ALEXA_SKILL_ID) {
+      return res.status(403).end();
+    }
+    res.status(200).json(await handleAlexa(body, deps));
+  } catch {
+    res.status(400).end();
+  }
+}

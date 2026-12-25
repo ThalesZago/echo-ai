@@ -1,0 +1,11 @@
+{
+  "name": "echo-ai",
+  "private": true,
+  "type": "module",
+  "scripts": { "test": "node --test" },
+  "dependencies": {
+    "@anthropic-ai/sdk": "latest",
+    "@upstash/redis": "latest",
+    "alexa-verifier": "latest"
+  }
+}
