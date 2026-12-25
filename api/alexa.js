@@ -51,7 +51,7 @@ export default async function handler(req, res) {
     // shortcut: sem verificação fora da Vercel (teste local); em produção é sempre verificada.
     if (process.env.VERCEL) {
       await new Promise((ok, no) =>
-        verifier(req.headers.signaturecertchainurl, req.headers.signature, raw, (e) => (e ? no(e) : ok())),
+        verifier(req.headers.signaturecertchainurl, req.headers['signature-256'], raw, (e) => (e ? no(e) : ok())),
       );
     }
     const body = JSON.parse(raw);
