@@ -33,7 +33,7 @@ async function askNvidia(messages) {
       messages: [{ role: 'system', content: SYSTEM }, ...messages],
     }),
   });
-  if (!r.ok) throw new Error(`nvidia ${r.status}`);
+  if (!r.ok) throw new Error(`nvidia ${r.status} ${(await r.text()).slice(0, 300)}`);
   const text = (await r.json()).choices[0].message.content ?? '';
   return text.replace(/<think>[\s\S]*?<\/think>/g, '').trim(); // não ler o raciocínio em voz alta
 }

@@ -29,7 +29,8 @@ export async function handleAlexa(body, { load, save, ask }) {
   let answer;
   try {
     answer = await ask(history);
-  } catch {
+  } catch (e) {
+    console.error('ask falhou:', e);
     return say('Não consegui falar com o Claude agora. Tente de novo.');
   }
   history.push({ role: 'assistant', content: answer });
